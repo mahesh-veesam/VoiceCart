@@ -1,0 +1,149 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      :root { color-scheme: light; font-family: system-ui, sans-serif; }
+      body { margin: 0; padding: 8px; color: #202124; }
+      .wrap { display: grid; justify-items: center; gap: 10px; }
+      button { min-width: 132px; min-height: 132px; border: 0; border-radius: 50%; background: #146c54; color: white; font-size: 18px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 18px #0002; }
+      button[aria-pressed="true"] { background: #a43d32; }
+      button:focus-visible { outline: 4px solid #f2be22; outline-offset: 4px; }
+      .status { min-height: 22px; text-align: center; font-size: 14px; }
+      .end { min-width: auto; min-height: 40px; border-radius: 8px; padding: 8px 18px; background: #42464d; font-size: 14px; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <button id="voice" type="button" aria-pressed="false">Start</button>
+      <div id="status" class="status" aria-live="polite">Tap Start to begin.</div>
+      <button id="end" class="end" type="button" hidden>End conversation</button>
+      <audio id="speech" preload="auto"></audio>
+    </div>
+    <script>
+      const post = (type, extra = {}) => window.parent.postMessage({ isStreamlitMessage: true, type, ...extra }, "*");
+      const sendValue = (value) => post("streamlit:setComponentValue", { value, dataType: "json" });
+      post("streamlit:setComponentReady", { apiVersion: 1 });
+      post("streamlit:setFrameHeight", { height: 210 });
+
+      const button = document.getElementById("voice");
+      const endButton = document.getElementById("end");
+      const status = document.getElementById("status");
+      const audio = document.getElementById("speech");
+      let args = {};
+      let recognition = null;
+      let lastSpeechId = null;
+      let userStarted = false;
+      let listening = false;
+      let greetingPlaying = false;
+      let waitingForReply = false;
+      let gotResult = false;
+
+      function stopRecognition() {
+        if (recognition) {
+          try { recognition.stop(); } catch (_) {}
+        }
+        recognition = null;
+        listening = false;
+      }
+
+      function listen() {
+        if (!args.active || listening) return;
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+          status.textContent = "Voice recognition is unavailable in this browser. You can type below.";
+          return;
+        }
+        recognition = new SpeechRecognition();
+        recognition.lang = ({ en: "en-IN", te: "te-IN", hi: "hi-IN" })[args.language] || "en-IN";
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+        gotResult = false;
+        recognition.onstart = () => { listening = true; status.textContent = args.listeningText; };
+        recognition.onresult = (event) => {
+          const transcript = event.results?.[0]?.[0]?.transcript?.trim();
+          if (transcript) {
+            userStarted = true;
+            waitingForReply = true;
+            gotResult = true;
+            stopRecognition();
+            sendValue({ action: "transcript", text: transcript, eventId: Date.now() });
+          }
+        };
+        recognition.onerror = (event) => {
+          stopRecognition();
+          if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+            status.textContent = "Microphone access is blocked. Allow microphone access or type your request.";
+          } else if (event.error !== "no-speech" && event.error !== "aborted") {
+            status.textContent = "I could not understand that. Please try again or type your request.";
+          }
+          if (event.error !== "no-speech" && event.error !== "aborted") sendValue({ action: "speech_error", eventId: Date.now() });
+        };
+        recognition.onend = () => {
+          listening = false;
+          recognition = null;
+          if (args.active && userStarted && !waitingForReply) {
+            if (!gotResult) {
+              status.textContent = "I did not hear speech. Please try again.";
+              window.setTimeout(() => listen(), 900);
+            } else {
+              status.textContent = args.readyText;
+            }
+          }
+        };
+        try { recognition.start(); }
+        catch (_) { listening = false; status.textContent = "Tap Start to allow microphone access, or type below."; }
+      }
+
+      button.addEventListener("click", () => {
+        if (args.active) return;
+        userStarted = true;
+        status.textContent = args.greetingText;
+        sendValue({ action: "start", eventId: Date.now() });
+        if (args.greetingAudio) {
+          greetingPlaying = true;
+          audio.src = args.greetingAudio;
+          audio.onended = () => { greetingPlaying = false; if (args.active) listen(); };
+          audio.play().then(() => {}).catch(() => { greetingPlaying = false; listen(); });
+        } else {
+          listen();
+        }
+      });
+
+      endButton.addEventListener("click", () => {
+        userStarted = false;
+        stopRecognition();
+        sendValue({ action: "end", eventId: Date.now() });
+      });
+
+      function render(nextArgs) {
+        args = nextArgs || {};
+        button.textContent = args.active ? "Listening…" : "Start";
+        button.setAttribute("aria-pressed", args.active ? "true" : "false");
+        endButton.hidden = !args.active;
+        if (!args.active) {
+          stopRecognition();
+          userStarted = false;
+          status.textContent = "Tap Start to begin.";
+        } else if (args.speechAudio && args.speechId !== lastSpeechId) {
+          lastSpeechId = args.speechId;
+          waitingForReply = false;
+          stopRecognition();
+          status.textContent = args.speakingText;
+          audio.src = args.speechAudio;
+          audio.onended = () => { if (args.active) listen(); };
+          audio.play().then(() => {}).catch(() => { status.textContent = args.readyText; listen(); });
+        } else if (args.active && userStarted && !greetingPlaying && !waitingForReply && !listening && !recognition) {
+          if (!args.speechAudio || args.speechId === lastSpeechId) listen();
+        }
+      }
+
+      window.addEventListener("message", (event) => {
+        const data = event.data || {};
+        if (data.type === "streamlit:render") render(data.args);
+      });
+    </script>
+  </body>
+</html>

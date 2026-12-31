@@ -1,0 +1,10 @@
+streamlit
+langchain
+langchain-google-genai
+langchain-ollama
+httpx
+langgraph
+pydantic
+python-dotenv
+gTTS
+firebase-admin

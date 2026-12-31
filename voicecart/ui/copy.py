@@ -1,0 +1,81 @@
+"""Storefront text in English, Telugu and Hindi."""
+
+UI_COPY = {
+    "en": {
+        "search": "Search products, brands, or categories",
+        "browse": "Browse categories",
+        "all": "All",
+        "popular": "Popular products",
+        "results": "Results for “{query}”",
+        "sort": "Sort by",
+        "recommended": "Recommended",
+        "price_low": "Price: low to high",
+        "price_high": "Price: high to low",
+        "top_rated": "Top rated",
+        "items": "{count} items",
+        "image_unavailable": "Product image unavailable",
+        "ask_voicecart": "Ask VoiceCart",
+        "show_more": "Show more products",
+        "no_results": "No products match that search. Try another name or choose All categories.",
+        "disclaimer": "Images are illustrative. Checkout is a preview: orders are not sent to a retailer and payments are not processed.",
+        "talk": "Talk to VoiceCart",
+        "chat": "Or type your request",
+        "language_help": "While the microphone listens, say ‘switch to Hindi’, ‘switch to Telugu’, or ‘switch to English’.",
+        "voice_languages": "English · తెలుగు · हिन्दी",
+        "listening": "Listening… speak now. The app stops after your pause.",
+        "ready": "Ready for your next request.",
+        "speaking": "Speaking the reply…",
+        "greeting": "Speaking the greeting…",
+        "processing": "Processing your request…",
+        "paused": "Voice is paused. Select Resume listening to continue.",
+        "pause": "Pause listening",
+        "resume": "Resume listening",
+        "stock": "{count} in stock",
+        "delivery": "Delivery in {days} days",
+        "product_details": "Product details available",
+    },
+    "hi": {
+        "search": "उत्पाद, ब्रांड या श्रेणी खोजें",
+        "browse": "श्रेणियाँ देखें",
+        "all": "सभी",
+        "popular": "लोकप्रिय उत्पाद",
+        "results": "“{query}” के परिणाम",
+        "sort": "क्रमबद्ध करें",
+        "recommended": "अनुशंसित",
+        "price_low": "कीमत: कम से ज़्यादा",
+        "price_high": "कीमत: ज़्यादा से कम",
+        "top_rated": "सबसे अच्छी रेटिंग",
+        "items": "{count} उत्पाद",
+        "image_unavailable": "उत्पाद की तस्वीर उपलब्ध नहीं है",
+        "ask_voicecart": "VoiceCart से पूछें",
+        "show_more": "और उत्पाद दिखाएँ",
+        "no_results": "इस खोज से कोई उत्पाद नहीं मिला। दूसरा नाम आज़माएँ या ‘सभी’ चुनें।",
+        "disclaimer": "तस्वीरें उदाहरण के लिए हैं। चेकआउट केवल डेमो है; ऑर्डर रिटेलर को नहीं भेजे जाते और भुगतान नहीं लिया जाता।",
+        "talk": "VoiceCart से बात करें",
+        "chat": "या अपना अनुरोध लिखें",
+        "language_help": "माइक सुनते समय ‘switch to Hindi’, ‘हिंदी में बोलो’, ‘తెలుగులో మాట్లాడు’ या ‘switch to English’ कहें।",
+        "voice_languages": "English · తెలుగు · हिन्दी",
+        "listening": "सुन रहा हूँ… अभी बोलें। आपकी चुप्पी के बाद सुनना रुक जाएगा।",
+        "ready": "अगले अनुरोध के लिए तैयार हूँ।",
+        "speaking": "जवाब बोल रहा हूँ…",
+        "greeting": "स्वागत संदेश बोल रहा हूँ…",
+        "processing": "आपका अनुरोध संसाधित हो रहा है…",
+        "paused": "आवाज़ बंद है। जारी रखने के लिए सुनना फिर शुरू करें।",
+        "pause": "सुनना रोकें",
+        "resume": "सुनना फिर शुरू करें",
+        "stock": "{count} स्टॉक में",
+        "delivery": "डिलीवरी में {days} दिन",
+        "product_details": "उत्पाद का विवरण उपलब्ध है",
+    },
+}
+
+
+CATEGORY_NAMES = {
+    "hi": {"Dresses": "कपड़े", "Electronics": "इलेक्ट्रॉनिक्स", "Groceries": "किराना"},
+    "te": {"Dresses": "దుస్తులు", "Electronics": "ఎలక్ట్రానిక్స్", "Groceries": "కిరాణా"},
+}
+
+
+def ui_text(language: str, key: str, **values) -> str:
+    text = UI_COPY.get(language, UI_COPY["en"]).get(key, UI_COPY["en"][key])
+    return text.format(**values)
